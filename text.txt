@@ -1,2 +1,128 @@
 Після зміни декількох операторів INNER JOIN на LEFT JOIN кількість рядків залишилась така ж 518. Причина в тому що тестових даних всі записи в order_details мають відповідні записи в усіх пов'язаних таблицях тому LEFT JOIN не додає додаткових рядків з NULL-значеннями. 
 Якщо б у даних були рядки без відповідності в правій таблиці, то LEFT JOIN збільшив би кількість рядків.
+
+Script:
+
+CREATE SCHEMA IF NOT EXISTS `LibraryManagement`;
+USE `LibraryManagement`;
+
+CREATE TABLE authors (
+    author_id INT AUTO_INCREMENT PRIMARY KEY,
+    author_name VARCHAR(100) NOT NULL
+);
+
+CREATE TABLE genres (
+    genre_id INT AUTO_INCREMENT PRIMARY KEY,
+    genre_name VARCHAR(50) NOT NULL
+);
+
+CREATE TABLE books (
+    book_id INT AUTO_INCREMENT PRIMARY KEY,
+    title VARCHAR(200) NOT NULL,
+    publication_year YEAR,
+    author_id INT,
+    genre_id INT,
+    FOREIGN KEY (author_id) REFERENCES authors(author_id),
+    FOREIGN KEY (genre_id) REFERENCES genres(genre_id)
+);
+
+CREATE TABLE users (
+    user_id INT AUTO_INCREMENT PRIMARY KEY,
+    username VARCHAR(50) NOT NULL UNIQUE,
+    email VARCHAR(100) NOT NULL UNIQUE
+);
+
+CREATE TABLE borrowed_books (
+    borrow_id INT AUTO_INCREMENT PRIMARY KEY,
+    book_id INT,
+    user_id INT,
+    borrow_date DATE NOT NULL,
+    return_date DATE,
+    FOREIGN KEY (book_id) REFERENCES books(book_id),
+    FOREIGN KEY (user_id) REFERENCES users(user_id)
+);
+
+INSERT INTO authors (author_name) VALUES 
+('Джордж Орвелл'), ('Тарас Шевченко');
+
+INSERT INTO genres (genre_name) VALUES 
+('Антиутопія'), ('Роман');
+
+INSERT INTO books (title, publication_year, author_id, genre_id) VALUES 
+('1984', 1949, 1, 1),
+('Кобзарь', 1813, 2, 2);
+
+INSERT INTO users (username, email) VALUES 
+('ivan_petrenko', 'ivan@example.com'),
+('olha_shevchenko', 'olha@example.com');
+
+INSERT INTO borrowed_books (book_id, user_id, borrow_date, return_date) VALUES 
+(1, 1, '2025-03-01', '2025-03-15'),
+(2, 2, '2025-04-10', NULL);
+
+SELECT 
+    od.order_id,
+    od.product_id,
+    od.quantity,
+    o.order_date,
+    c.company_name AS customer_name,
+    CONCAT(e.first_name, ' ', e.last_name) AS employee_name,
+    s.company_name AS shipper_name,
+    p.product_name,
+    cat.category_name,
+    sup.company_name AS supplier_name
+FROM order_details od
+INNER JOIN orders o ON od.order_id = o.order_id
+INNER JOIN customers c ON o.customer_id = c.customer_id
+INNER JOIN employees e ON o.employee_id = e.employee_id
+INNER JOIN shippers s ON o.ship_via = s.shipper_id
+INNER JOIN products p ON od.product_id = p.product_id
+INNER JOIN categories cat ON p.category_id = cat.category_id
+INNER JOIN suppliers sup ON p.supplier_id = sup.supplier_id;
+
+SELECT 
+    cat.category_name,
+    COUNT(*) AS row_count,
+    AVG(od.quantity) AS avg_quantity
+FROM order_details od
+INNER JOIN orders o ON od.order_id = o.order_id
+INNER JOIN products p ON od.product_id = p.product_id
+INNER JOIN categories cat ON p.category_id = cat.category_id
+INNER JOIN employees e ON o.employee_id = e.employee_id
+WHERE e.employee_id > 3 AND e.employee_id <= 10
+GROUP BY cat.category_name
+HAVING AVG(od.quantity) > 21
+ORDER BY row_count DESC
+LIMIT 4 OFFSET 1;
+
+SELECT 
+    cat.name AS category_name,           
+    COUNT(*) AS row_count,
+    AVG(od.quantity) AS avg_quantity
+FROM order_details od
+LEFT JOIN orders o           ON od.order_id = o.id
+LEFT JOIN products p         ON od.product_id = p.id
+LEFT JOIN categories cat     ON p.category_id = cat.id
+LEFT JOIN employees e        ON o.employee_id = e.employee_id
+WHERE e.employee_id > 3 AND e.employee_id <= 10
+GROUP BY cat.name
+HAVING AVG(od.quantity) > 21
+ORDER BY row_count DESC
+LIMIT 4 OFFSET 1;
+
+USE mydb;
+
+SELECT 
+    cat.name AS category_name,
+    COUNT(*) AS row_count,
+    AVG(od.quantity) AS avg_quantity
+FROM order_details od
+INNER JOIN orders o ON od.order_id = o.id
+INNER JOIN products p ON od.product_id = p.id
+INNER JOIN categories cat ON p.category_id = cat.id
+INNER JOIN employees e ON o.employee_id = e.employee_id
+WHERE e.employee_id > 3 AND e.employee_id <= 10
+GROUP BY cat.name
+HAVING AVG(od.quantity) > 21
+ORDER BY row_count DESC
+LIMIT 4 OFFSET 1;
